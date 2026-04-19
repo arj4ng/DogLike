@@ -29,19 +29,19 @@ struct DogLikeTests {
     }
 
     // MARK: ╔═══[ TASK 1.2 | #508 – Mein erster Test ]═════╗
-    // MARK: ║      greeting begruessung wird geprueft      ║
+    // MARK: ║      greeting begrüßung wird geprüft         ║
     // MARK: ╚══════════════════════════════════════════════╝
 
     private struct MockDogRepository: DogRepositoryProtocol {
         func fetchRandomDogImage() async throws -> URL {
 
-            // stabiler dummy wert fuer tests, damit init task im viewmodel sauber laeuft
+            // stabiler dummy wert für tests, damit init task im viewmodel sauber läuft
             return URL(string: "https://images.dog.ceo/breeds/hound-afghan/n02088094_1003.jpg")!
         }
     }
 
     @MainActor
-    @Test("greeting liefert korrekte begruessung")
+    @Test("greeting liefert korrekte begrüßung")
     func greetingReturnsExpectedWelcomeText() {
 
         // viewmodel mit mock repo bauen, damit hier kein netzwerk call startet
@@ -60,13 +60,13 @@ struct DogLikeTests {
     // MARK: ╚══════════════════════════════════════════════════════╝
 
     @MainActor
-    @Test("extractBreedName liefert pembroke bei gueltiger url")
+    @Test("extractBreedName liefert pembroke bei gültiger url")
     func extractBreedNameReturnsBreedForValidURL() {
 
-        // gleiche testbasis wie in den anderen faellen
+        // gleiche testbasis wie in den anderen fällen
         let viewModel = DogViewModel(repository: MockDogRepository())
 
-        // normalfall: breed steht direkt hinter "breeds/" und vor dem naechsten "/"
+        // normalfall: breed steht direkt hinter "breeds/" und vor dem nächsten "/"
         let result = viewModel.extractBreedName(
             from: "https://images.dog.ceo/breeds/pembroke/n02113023_2330.jpg"
         )
@@ -80,7 +80,7 @@ struct DogLikeTests {
     @Test("extractBreedName liefert nil bei url ohne breeds segment")
     func extractBreedNameReturnsNilWhenBreedsSegmentMissing() {
 
-        // gleiche testbasis wie in den anderen faellen
+        // gleiche testbasis wie in den anderen fällen
         let viewModel = DogViewModel(repository: MockDogRepository())
 
         // guard-zweig: ohne "breeds/" darf keine rasse extrahiert werden
@@ -97,7 +97,7 @@ struct DogLikeTests {
     @Test("extractBreedName liefert nil bei leerer rasse")
     func extractBreedNameReturnsNilWhenBreedIsEmpty() {
 
-        // gleiche testbasis wie in den anderen faellen
+        // gleiche testbasis wie in den anderen fällen
         let viewModel = DogViewModel(repository: MockDogRepository())
 
         // edge case: "breeds//" => leerer breed string, soll bewusst nil geben
