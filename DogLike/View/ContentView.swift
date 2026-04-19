@@ -42,6 +42,13 @@ struct ContentView: View {
     // MARK: ╚═════════════════════════════════════════════════╝
     
     @State private var isBreedLabelExpanded = false
+
+    // MARK: ╔═══[ TASK 3.4 | #521 – Bild animieren ]══════════════╗
+    // MARK: ║      status für bild wechsel transition animation   ║
+    // MARK: ╚═════════════════════════════════════════════════════╝
+    
+    @State private var imageTransitionScale: CGFloat = 0.82
+    @State private var imageTransitionOpacity: Double = 0.0
     
     var body: some View {
         VStack {
@@ -80,10 +87,47 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity, maxHeight: 400)
                         .cornerRadius(20)
                         .shadow(radius: 10)
+                        .scaleEffect(imageTransitionScale)
+                        .opacity(imageTransitionOpacity)
+                        .onAppear {
+
+                            // MARK: ╔═══[ TASK 3.4 | #521 – Bild animieren ]════════════╗
+                            // MARK: ║      erstes laden: von klein zu normal animieren  ║
+                            // MARK: ╚═══════════════════════════════════════════════════╝
+                            
+                            // startzustand klein + transparent
+                            imageTransitionScale = 0.82
+                            imageTransitionOpacity = 0.0
+
+                            // weicher grow/fade auf endzustand
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                                imageTransitionScale = 1.0
+                                imageTransitionOpacity = 1.0
+                            }
+                        }
                 } placeholder: {
                     ProgressView()
                 }
                 .frame(width: 300, height: 400)
+                .onChange(of: dogImageURL) { _, _ in
+
+                    // MARK: ╔═══[ TASK 3.4 | #521 – Bild animieren ]══════════╗
+                    // MARK: ║      bei neuer url transition erneut starten    ║
+                    // MARK: ╚═════════════════════════════════════════════════╝
+                    
+                    // reset für nächsten bildwechsel
+                    imageTransitionScale = 0.82
+                    imageTransitionOpacity = 0.0
+
+                    // leichte verzögerung für sauberen neuaufbau von AsyncImage
+                    Task {
+                        try? await Task.sleep(nanoseconds: 35_000_000)
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                            imageTransitionScale = 1.0
+                            imageTransitionOpacity = 1.0
+                        }
+                    }
+                }
             } else {
                 ProgressView()
             }
