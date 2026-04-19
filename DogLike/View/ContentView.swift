@@ -105,6 +105,15 @@ struct ContentView: View {
                                 imageTransitionOpacity = 1.0
                             }
                         }
+                        .onTapGesture {
+
+                            // MARK: ╔═══[ TASK 4.1 | #526 – Bildaktion bei antippen erstellen ]═══════╗
+                            // MARK: ║      aktuelle bild url zur schnellen debug kontrolle ausgeben   ║
+                            // MARK: ╚═════════════════════════════════════════════════════════════════╝
+                            
+                            // debug output für aktuell sichtbares hundebild
+                            print("Aktuelle Hundebild URL: \(dogImageURL.absoluteString)")
+                        }
                 } placeholder: {
                     ProgressView()
                 }
