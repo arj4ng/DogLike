@@ -49,6 +49,13 @@ struct ContentView: View {
     
     @State private var imageTransitionScale: CGFloat = 0.82
     @State private var imageTransitionOpacity: Double = 0.0
+
+    // MARK: ╔═══[ TASK 4.3 | #528 – Bild heranzoomen ermöglichen ]══════╗
+    // MARK: ║      zoom status für pinch gesture auf dem hundebild      ║
+    // MARK: ╚═══════════════════════════════════════════════════════════╝
+    
+    @State private var imageZoomScale: CGFloat = 1.0
+    @GestureState private var imagePinchScale: CGFloat = 1.0
     
     var body: some View {
         VStack {
@@ -87,7 +94,7 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity, maxHeight: 400)
                         .cornerRadius(20)
                         .shadow(radius: 10)
-                        .scaleEffect(imageTransitionScale)
+                        .scaleEffect(imageTransitionScale * imageZoomScale * imagePinchScale)
                         .opacity(imageTransitionOpacity)
                         .onAppear {
 
@@ -123,6 +130,26 @@ struct ContentView: View {
                             // langer druck auf bild zählt als like
                             viewModel.likeAction()
                         }
+                        .gesture(
+                            MagnificationGesture()
+                                .updating($imagePinchScale) { value, state, _ in
+
+                                    // MARK: ╔═══[ TASK 4.3 | #528 – Bild heranzoomen ermöglichen ]════╗
+                                    // MARK: ║       live pinch wert für flüssiges zoom feedback       ║
+                                    // MARK: ╚═════════════════════════════════════════════════════════╝
+                                    
+                                    // laufender pinch faktor während gesture
+                                    state = value
+                                }
+                                .onEnded { value in
+
+                                    // pinchwinkel als neuen basis zoom übernehmen
+                                    let proposedScale = imageZoomScale * value
+
+                                    // zoom bereich begrenzen, damit bild kontrollierbar bleibt
+                                    imageZoomScale = min(max(proposedScale, 1.0), 3.0)
+                                }
+                        )
                 } placeholder: {
                     ProgressView()
                 }
@@ -136,6 +163,7 @@ struct ContentView: View {
                     // reset für nächsten bildwechsel
                     imageTransitionScale = 0.82
                     imageTransitionOpacity = 0.0
+                    imageZoomScale = 1.0
 
                     // leichte verzögerung für sauberen neuaufbau von AsyncImage
                     Task {
