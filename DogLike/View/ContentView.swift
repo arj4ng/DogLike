@@ -23,6 +23,12 @@ struct ContentView: View {
     // MARK: ╚═══════════════════════════════════════════════════════════╝
     
     @State private var showWelcomeBackMessage = false
+
+    // MARK: ╔═══[ TASK 3.1 | #518 – LikeButton animieren ]═══════╗
+    // MARK: ║      status für kurzes tap animationsfeedback      ║
+    // MARK: ╚════════════════════════════════════════════════════╝
+    
+    @State private var isLikeButtonAnimated = false
     
     var body: some View {
         VStack {
@@ -70,11 +76,31 @@ struct ContentView: View {
                 .padding()
                 
                 Button(action: {
+
+                    // MARK: ╔═══[ TASK 3.1 | #518 – LikeButton animieren ]══════╗
+                    // MARK: ║      like tap mit kurzer feedback animation       ║
+                    // MARK: ╚═══════════════════════════════════════════════════╝
+                    
                     // like flow inkl milestone check
                     viewModel.likeAction()
+
+                    // button direkt größer + grün einfärben
+                    withAnimation(.spring(response: 0.18, dampingFraction: 0.55)) {
+                        isLikeButtonAnimated = true
+                    }
+
+                    // nach kurzer zeit wieder auf normalzustand zurück
+                    Task {
+                        try? await Task.sleep(nanoseconds: 240_000_000)
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            isLikeButtonAnimated = false
+                        }
+                    }
                 }) {
                     Image(systemName: "hand.thumbsup")
                         .font(.system(size: 50))
+                        .foregroundStyle(isLikeButtonAnimated ? .green : .primary)
+                        .scaleEffect(isLikeButtonAnimated ? 1.22 : 1.0)
                 }
                 .padding()
             }
