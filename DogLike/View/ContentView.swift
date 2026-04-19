@@ -36,6 +36,12 @@ struct ContentView: View {
     
     @State private var isDislikeButtonAnimated = false
     @State private var dislikeButtonXOffset: CGFloat = 0
+
+    // MARK: ╔═══[ TASK 3.3 | #520 – Anzeige animieren ]═══════╗
+    // MARK: ║    toggle status für vergrößerte rassenanzeige  ║
+    // MARK: ╚═════════════════════════════════════════════════╝
+    
+    @State private var isBreedLabelExpanded = false
     
     var body: some View {
         VStack {
@@ -50,6 +56,18 @@ struct ContentView: View {
                  .padding()
                  .background(Color.blue.opacity(0.3))
                  .cornerRadius(10)
+                 .scaleEffect(isBreedLabelExpanded ? 1.35 : 1.0)
+                 .onTapGesture {
+
+                     // MARK: ╔═══[ TASK 3.3 | #520 – Anzeige animieren ]═══════╗
+                     // MARK: ║      tippen toggelt zwischen normal und groß    ║
+                     // MARK: ╚═════════════════════════════════════════════════╝
+                     
+                     // bei erneutem tap zurück auf standardgröße
+                     withAnimation(.spring(response: 0.28, dampingFraction: 0.75)) {
+                         isBreedLabelExpanded.toggle()
+                     }
+                 }
             
             Spacer()
             
