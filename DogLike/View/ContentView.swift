@@ -114,6 +114,15 @@ struct ContentView: View {
                             // debug output für aktuell sichtbares hundebild
                             print("Aktuelle Hundebild URL: \(dogImageURL.absoluteString)")
                         }
+                        .onLongPressGesture(minimumDuration: 1.5) {
+
+                            // MARK: ╔═══[ TASK 4.2 | #527 – Hund liken durch langes Drücken ]══════╗
+                            // MARK: ║      langer bild tap löst gleichen like flow wie button aus  ║
+                            // MARK: ╚══════════════════════════════════════════════════════════════╝
+                            
+                            // langer druck auf bild zählt als like
+                            viewModel.likeAction()
+                        }
                 } placeholder: {
                     ProgressView()
                 }
