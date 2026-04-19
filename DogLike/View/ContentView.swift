@@ -56,6 +56,12 @@ struct ContentView: View {
     
     @State private var imageZoomScale: CGFloat = 1.0
     @GestureState private var imagePinchScale: CGFloat = 1.0
+
+    // MARK: ╔═══[ TASK 4.4 | #529 – Bild swipen ermöglichen ]══════════╗
+    // MARK: ║      status für horizontale swipe like/dislike aktion    ║
+    // MARK: ╚══════════════════════════════════════════════════════════╝
+    
+    @State private var imageSwipeOffsetX: CGFloat = 0
     
     var body: some View {
         VStack {
@@ -94,6 +100,7 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity, maxHeight: 400)
                         .cornerRadius(20)
                         .shadow(radius: 10)
+                        .offset(x: imageSwipeOffsetX)
                         .scaleEffect(imageTransitionScale * imageZoomScale * imagePinchScale)
                         .opacity(imageTransitionOpacity)
                         .onAppear {
@@ -150,6 +157,40 @@ struct ContentView: View {
                                     imageZoomScale = min(max(proposedScale, 1.0), 3.0)
                                 }
                         )
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 12)
+                                .onChanged { value in
+
+                                    // MARK: ╔═══[ TASK 4.4 | #529 – Bild swipen ermöglichen ]═════════╗
+                                    // MARK: ║      während swipe bild horizontal mit finger bewegen   ║
+                                    // MARK: ╚═════════════════════════════════════════════════════════╝
+                                    
+                                    // nur horizontale komponente nutzen
+                                    imageSwipeOffsetX = value.translation.width
+                                }
+                                .onEnded { value in
+
+                                    // nur deutliche swipes sollen aktion auslösen
+                                    let swipeThreshold: CGFloat = 90
+                                    let horizontalDistance = value.translation.width
+
+                                    // animation zurück zur mitte für sauberen reset
+                                    withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                                        imageSwipeOffsetX = 0
+                                    }
+
+                                    // rechts = like
+                                    if horizontalDistance > swipeThreshold {
+                                        viewModel.likeAction()
+                                        return
+                                    }
+
+                                    // links = dislike
+                                    if horizontalDistance < -swipeThreshold {
+                                        viewModel.dislikeAction()
+                                    }
+                                }
+                        )
                 } placeholder: {
                     ProgressView()
                 }
@@ -164,6 +205,7 @@ struct ContentView: View {
                     imageTransitionScale = 0.82
                     imageTransitionOpacity = 0.0
                     imageZoomScale = 1.0
+                    imageSwipeOffsetX = 0
 
                     // leichte verzögerung für sauberen neuaufbau von AsyncImage
                     Task {
