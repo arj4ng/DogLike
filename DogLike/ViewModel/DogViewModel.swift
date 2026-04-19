@@ -55,6 +55,9 @@ class DogViewModel: ObservableObject {
             // erst benachrichtigungsrecht klären, dann daten laden
             await requestNotificationPermissionIfNeeded()
 
+            // tägliche erinnerung vorbereiten, falls rechte vorhanden sind
+            await scheduleDailyReminderNotificationIfAllowed()
+
             // erster hund direkt beim app start
             await fetchRandomDogImage()
         }
@@ -89,6 +92,15 @@ class DogViewModel: ObservableObject {
         // lokaler counter sofort erhöhen für direkte rückmeldung
         likeCount += 1
 
+        // MARK: ╔═══[ TASK 2.3 | #516 – Milestone Benachrichtigung ]══════╗
+        // MARK: ║      bei jedem 10er schritt milestone push senden       ║
+        // MARK: ╚═════════════════════════════════════════════════════════╝
+        
+        // milestone check für like zähler
+        Task {
+            await sendMilestoneNotificationIfNeeded(for: likeCount, type: "Likes")
+        }
+
         // nach aktion direkt nächsten hund laden
         Task {
             await fetchRandomDogImage()
@@ -99,6 +111,15 @@ class DogViewModel: ObservableObject {
 
         // lokaler counter sofort erhöhen für direkte rückmeldung
         dislikeCount += 1
+
+        // MARK: ╔═══[ TASK 2.3 | #516 – Milestone Benachrichtigung ]══════╗
+        // MARK: ║      bei jedem 10er schritt milestone push senden       ║
+        // MARK: ╚═════════════════════════════════════════════════════════╝
+        
+        // milestone check für dislike zähler
+        Task {
+            await sendMilestoneNotificationIfNeeded(for: dislikeCount, type: "Dislikes")
+        }
 
         // nach aktion direkt nächsten hund laden
         Task {
@@ -165,6 +186,103 @@ class DogViewModel: ObservableObject {
 
             // auch bei fehler nicht erneut nerven, einmalig bleibt einmalig
             defaults.set(true, forKey: notificationPermissionRequestedKey)
+        }
+    }
+
+    // MARK: ╔═══[ TASK 2.2 | #515 – Tägliche Benachrichtigung ]══════╗
+    // MARK: ║      plant tägliche erinnerung um feste uhrzeit        ║
+    // MARK: ╚════════════════════════════════════════════════════════╝
+    
+    private func scheduleDailyReminderNotificationIfAllowed() async {
+
+        // aktuelle system einstellung lesen, um nur bei erlaubnis zu planen
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+
+        // ohne erlaubnis keine erinnerung anlegen
+        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+            return
+        }
+
+        let center = UNUserNotificationCenter.current()
+
+        // stabile id, damit wir genau diese tägliche erinnerung ersetzen können
+        let dailyNotificationIdentifier = "dailyDogLikeReminder"
+
+        // alte version entfernen, damit keine doppelten triggers entstehen
+        center.removePendingNotificationRequests(withIdentifiers: [dailyNotificationIdentifier])
+
+        // inhalt der push nachricht
+        let content = UNMutableNotificationContent()
+        content.title = "DogLike"
+        content.body = "Zeit für neue Hunde! Schau heute wieder vorbei."
+        content.sound = .default
+
+        // MARK: ╔═══[ TASK 2.4 | #517 – Auf Antwort des Users reagieren ]══════╗
+        // MARK: ║      tägliche erinnerung mit action category verbinden       ║
+        // MARK: ╚══════════════════════════════════════════════════════════════╝
+        
+        // damit system beim langen drücken die zwei actions anzeigt
+        // category id muss exakt mit AppDelegate category identifier matchen
+        content.categoryIdentifier = AppDelegate.dailyReminderCategoryIdentifier
+
+        // feste zeit: jeden tag um 10:00 uhr
+        var dateComponents = DateComponents()
+        dateComponents.hour = 10
+        dateComponents.minute = 0
+
+        // wiederholender kalender trigger für tägliche auslieferung
+        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+        let request = UNNotificationRequest(
+            identifier: dailyNotificationIdentifier,
+            content: content,
+            trigger: trigger
+        )
+
+        do {
+            // an system übergeben
+            try await center.add(request)
+        } catch {
+            // aktuell keine ui aktion nötig, fehler bleibt hier still
+        }
+    }
+
+    // MARK: ╔═══[ TASK 2.3 | #516 – Milestone Benachrichtigung ]══════════╗
+    // MARK: ║      sendet lokale push bei 10 20 30 ... likes/dislikes     ║
+    // MARK: ╚═════════════════════════════════════════════════════════════╝
+    
+    private func sendMilestoneNotificationIfNeeded(for count: Int, type: String) async {
+
+        // nur volle 10er schritte sollen belohnt werden
+        guard count > 0, count.isMultiple(of: 10) else {
+            return
+        }
+
+        // status check: nur planen wenn push rechte vorhanden sind
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+            return
+        }
+
+        let center = UNUserNotificationCenter.current()
+
+        // eindeutige id pro milestone und typ
+        let identifier = "milestone_\(type.lowercased())_\(count)"
+
+        // text für milestone belohnung
+        let content = UNMutableNotificationContent()
+        content.title = "Milestone erreicht"
+        content.body = "Stark! Du hast \(count) Hunde \(type.lowercased())."
+        content.sound = .default
+
+        // kurze verzögerung, damit system notification sauber anzeigt
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+
+        do {
+            // request in queue legen
+            try await center.add(request)
+        } catch {
+            // kein ui handling nötig, app flow soll weiterlaufen
         }
     }
 }
