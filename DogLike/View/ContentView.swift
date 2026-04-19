@@ -29,6 +29,13 @@ struct ContentView: View {
     // MARK: ╚════════════════════════════════════════════════════╝
     
     @State private var isLikeButtonAnimated = false
+
+    // MARK: ╔═══[ TASK 3.2 | #519 – DislikeButton animieren ]═════╗
+    // MARK: ║      status für dislike tap feedback animation      ║
+    // MARK: ╚═════════════════════════════════════════════════════╝
+    
+    @State private var isDislikeButtonAnimated = false
+    @State private var dislikeButtonXOffset: CGFloat = 0
     
     var body: some View {
         VStack {
@@ -67,11 +74,42 @@ struct ContentView: View {
             
             HStack {
                 Button(action: {
+
+                    // MARK: ╔═══[ TASK 3.2 | #519 – DislikeButton animieren ]═════╗
+                    // MARK: ║       dislike tap mit roter shake animation         ║
+                    // MARK: ╚═════════════════════════════════════════════════════╝
+                    
                     // dislike flow inkl milestone check
                     viewModel.dislikeAction()
+
+                    // visuelles feedback: rot + kurzer shake
+                    isDislikeButtonAnimated = true
+                    withAnimation(.easeInOut(duration: 0.07)) {
+                        dislikeButtonXOffset = -10
+                    }
+
+                    // shake sequenz in kleinen schritten
+                    Task {
+                        try? await Task.sleep(nanoseconds: 70_000_000)
+                        withAnimation(.easeInOut(duration: 0.07)) {
+                            dislikeButtonXOffset = 10
+                        }
+                        try? await Task.sleep(nanoseconds: 70_000_000)
+                        withAnimation(.easeInOut(duration: 0.07)) {
+                            dislikeButtonXOffset = -6
+                        }
+                        try? await Task.sleep(nanoseconds: 70_000_000)
+                        withAnimation(.easeInOut(duration: 0.07)) {
+                            dislikeButtonXOffset = 0
+                        }
+                        try? await Task.sleep(nanoseconds: 120_000_000)
+                        isDislikeButtonAnimated = false
+                    }
                 }) {
                     Image(systemName: "hand.thumbsdown")
                         .font(.system(size: 50))
+                        .foregroundStyle(isDislikeButtonAnimated ? .red : .primary)
+                        .offset(x: dislikeButtonXOffset)
                 }
                 .padding()
                 
